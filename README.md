@@ -1,11 +1,11 @@
-# ACMahjong Community · 3D 麻将社区版
+# ACMahjong Community 1.0.0 · 3D 麻将社区版
 
 > **免费使用 · 源码公开 · 严禁商用**
 > 仅供个人娱乐、学习和非营利服务器使用。禁止转卖、收费整合、付费代装及营利服使用，即使麻将本身免费也不例外。禁止赌博、投注或兑现。免费转载或修改后分享时，须保留署名、[完整许可](LICENSE)并注明修改内容。未经书面许可不得商用。
 
 在 Minecraft 里摆一张麻将桌，约朋友入座，空座由机器人补齐。桌主可选 1～32 局，玩家可以查看听牌提示、切换自动胡牌和托管，掉线后可回座继续。
 
-**测试版本 0.2.46-SNAPSHOT** · Paper 1.21.8-60 / Java 25 / CraftEngine 26.11-SNAPSHOT 已完成四种玩法共 8 桌局的服务端自动测试。欢迎通过 Issues 提交版本、玩法、复现步骤和脱敏日志。
+**正式版 1.0.0** · [下载安装包](https://github.com/Achuangu0413/ACMahjong-Community/releases/download/v1.0.0/ACMahjong-Community-NC-1.0.0.zip) · Paper 1.21.8-60 / Java 25 / CraftEngine 26.11-SNAPSHOT 已完成四种玩法共 8 桌局的服务端自动测试。欢迎通过 Issues 提交版本、玩法、复现步骤和脱敏日志。
 
 ## 玩法
 
