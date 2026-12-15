@@ -1,0 +1,232 @@
+items:
+  acmahjong:validation_token:
+    material: paper
+    data:
+      item_name: '<!i>ACMahjong 验证牌'
+  acmahjong:table:
+    material: paper
+    model: acmahjong:item/table
+  acmahjong:table_kit:
+    material: paper
+    model: acmahjong:item/table
+    data:
+      item_name: '<!i>福州麻将桌'
+  acmahjong:chair:
+    material: paper
+    model: acmahjong:item/chair
+  acmahjong:die:
+    material: paper
+    model: acmahjong:item/die
+  acmahjong:back:
+    material: paper
+    model: acmahjong:item/back
+  acmahjong:wan1:
+    material: paper
+    model: acmahjong:item/wan1
+    data:
+      item_name: '<!i>一万'
+  acmahjong:wan2:
+    material: paper
+    model: acmahjong:item/wan2
+    data:
+      item_name: '<!i>二万'
+  acmahjong:wan3:
+    material: paper
+    model: acmahjong:item/wan3
+    data:
+      item_name: '<!i>三万'
+  acmahjong:wan4:
+    material: paper
+    model: acmahjong:item/wan4
+    data:
+      item_name: '<!i>四万'
+  acmahjong:wan5:
+    material: paper
+    model: acmahjong:item/wan5
+    data:
+      item_name: '<!i>五万'
+  acmahjong:wan6:
+    material: paper
+    model: acmahjong:item/wan6
+    data:
+      item_name: '<!i>六万'
+  acmahjong:wan7:
+    material: paper
+    model: acmahjong:item/wan7
+    data:
+      item_name: '<!i>七万'
+  acmahjong:wan8:
+    material: paper
+    model: acmahjong:item/wan8
+    data:
+      item_name: '<!i>八万'
+  acmahjong:wan9:
+    material: paper
+    model: acmahjong:item/wan9
+    data:
+      item_name: '<!i>九万'
+  acmahjong:dot1:
+    material: paper
+    model: acmahjong:item/dot1
+    data:
+      item_name: '<!i>一筒'
+  acmahjong:dot2:
+    material: paper
+    model: acmahjong:item/dot2
+    data:
+      item_name: '<!i>二筒'
+  acmahjong:dot3:
+    material: paper
+    model: acmahjong:item/dot3
+    data:
+      item_name: '<!i>三筒'
+  acmahjong:dot4:
+    material: paper
+    model: acmahjong:item/dot4
+    data:
+      item_name: '<!i>四筒'
+  acmahjong:dot5:
+    material: paper
+    model: acmahjong:item/dot5
+    data:
+      item_name: '<!i>五筒'
+  acmahjong:dot6:
+    material: paper
+    model: acmahjong:item/dot6
+    data:
+      item_name: '<!i>六筒'
+  acmahjong:dot7:
+    material: paper
+    model: acmahjong:item/dot7
+    data:
+      item_name: '<!i>七筒'
+  acmahjong:dot8:
+    material: paper
+    model: acmahjong:item/dot8
+    data:
+      item_name: '<!i>八筒'
+  acmahjong:dot9:
+    material: paper
+    model: acmahjong:item/dot9
+    data:
+      item_name: '<!i>九筒'
+  acmahjong:bamboo1:
+    material: paper
+    model: acmahjong:item/bamboo1
+    data:
+      item_name: '<!i>一条'
+  acmahjong:bamboo2:
+    material: paper
+    model: acmahjong:item/bamboo2
+    data:
+      item_name: '<!i>二条'
+  acmahjong:bamboo3:
+    material: paper
+    model: acmahjong:item/bamboo3
+    data:
+      item_name: '<!i>三条'
+  acmahjong:bamboo4:
+    material: paper
+    model: acmahjong:item/bamboo4
+    data:
+      item_name: '<!i>四条'
+  acmahjong:bamboo5:
+    material: paper
+    model: acmahjong:item/bamboo5
+    data:
+      item_name: '<!i>五条'
+  acmahjong:bamboo6:
+    material: paper
+    model: acmahjong:item/bamboo6
+    data:
+      item_name: '<!i>六条'
+  acmahjong:bamboo7:
+    material: paper
+    model: acmahjong:item/bamboo7
+    data:
+      item_name: '<!i>七条'
+  acmahjong:bamboo8:
+    material: paper
+    model: acmahjong:item/bamboo8
+    data:
+      item_name: '<!i>八条'
+  acmahjong:bamboo9:
+    material: paper
+    model: acmahjong:item/bamboo9
+    data:
+      item_name: '<!i>九条'
+  acmahjong:east:
+    material: paper
+    model: acmahjong:item/east
+    data:
+      item_name: '<!i>东风'
+  acmahjong:south:
+    material: paper
+    model: acmahjong:item/south
+    data:
+      item_name: '<!i>南风'
+  acmahjong:west:
+    material: paper
+    model: acmahjong:item/west
+    data:
+      item_name: '<!i>西风'
+  acmahjong:north:
+    material: paper
+    model: acmahjong:item/north
+    data:
+      item_name: '<!i>北风'
+  acmahjong:red:
+    material: paper
+    model: acmahjong:item/red
+    data:
+      item_name: '<!i>红中'
+  acmahjong:green:
+    material: paper
+    model: acmahjong:item/green
+    data:
+      item_name: '<!i>发财'
+  acmahjong:white:
+    material: paper
+    model: acmahjong:item/white
+    data:
+      item_name: '<!i>白板'
+  acmahjong:spring:
+    material: paper
+    model: acmahjong:item/spring
+    data:
+      item_name: '<!i>春'
+  acmahjong:summer:
+    material: paper
+    model: acmahjong:item/summer
+    data:
+      item_name: '<!i>夏'
+  acmahjong:autumn:
+    material: paper
+    model: acmahjong:item/autumn
+    data:
+      item_name: '<!i>秋'
+  acmahjong:winter:
+    material: paper
+    model: acmahjong:item/winter
+    data:
+      item_name: '<!i>冬'
+  acmahjong:plum:
+    material: paper
+    model: acmahjong:item/plum
+    data:
+      item_name: '<!i>梅'
+  acmahjong:orchid:
+    material: paper
+    model: acmahjong:item/orchid
+    data:
+      item_name: '<!i>兰'
+  acmahjong:bamboo:
+    material: paper
+    model: acmahjong:item/bamboo
+    data:
+      item_name: '<!i>竹'
+  acmahjong:chrysanthemum:
+    material: paper
+    model: acmahjong:item/chrysanthemum
+    data:
+      item_name: '<!i>菊'

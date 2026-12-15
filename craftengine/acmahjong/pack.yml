@@ -1,0 +1,4 @@
+namespace: acmahjong
+version: '1.0'
+enable: true
+description: ACMahjong validation item

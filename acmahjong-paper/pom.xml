@@ -1,0 +1,30 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>com.achuanrorb</groupId><artifactId>acmahjong-parent</artifactId><version>0.2.46-SNAPSHOT</version></parent>
+  <artifactId>acmahjong-paper</artifactId>
+  <repositories><repository><id>vv-snapshots</id><url>https://repo.papermc.io/repository/maven-public/</url></repository></repositories>
+  <dependencies>
+    <dependency><groupId>com.achuanrorb</groupId><artifactId>acmahjong-core</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>local.vv</groupId><artifactId>paper-api</artifactId><version>1.21.8-60-ce0212afbf</version><scope>provided</scope></dependency>
+    <dependency><groupId>local.vv</groupId><artifactId>craft-engine</artifactId><version>1.21.8-60-ce0212afbf</version><scope>provided</scope></dependency>
+    <dependency><groupId>local.vv</groupId><artifactId>adventure-api</artifactId><version>1.21.8-60-ce0212afbf</version><scope>provided</scope></dependency>
+    <dependency><groupId>local.vv</groupId><artifactId>adventure-key</artifactId><version>1.21.8-60-ce0212afbf</version><scope>provided</scope></dependency>
+    <dependency><groupId>local.vv</groupId><artifactId>examination-api</artifactId><version>1.21.8-60-ce0212afbf</version><scope>provided</scope></dependency>
+    <dependency><groupId>local.vv</groupId><artifactId>bungeecord-chat</artifactId><version>1.21.8-60-ce0212afbf</version><scope>provided</scope></dependency>
+    <dependency><groupId>local.vv</groupId><artifactId>guava</artifactId><version>1.21.8-60-ce0212afbf</version><scope>provided</scope></dependency>
+    <dependency><groupId>local.vv</groupId><artifactId>annotations</artifactId><version>1.21.8-60-ce0212afbf</version><scope>provided</scope></dependency>
+    <dependency><groupId>org.joml</groupId><artifactId>joml</artifactId><version>1.10.8</version><scope>provided</scope></dependency>
+  </dependencies>
+  <build>
+    <resources><resource><directory>src/main/resources</directory><filtering>true</filtering></resource></resources>
+    <plugins>
+      <plugin>
+        <artifactId>maven-shade-plugin</artifactId><version>3.5.3</version>
+        <executions><execution>
+          <phase>package</phase><goals><goal>shade</goal></goals>
+          <configuration><createDependencyReducedPom>false</createDependencyReducedPom></configuration>
+        </execution></executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

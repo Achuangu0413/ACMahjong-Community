@@ -1,0 +1,41 @@
+name: ACMahjong
+version: '${project.version}'
+main: com.achuanrorb.acmahjong.ACMahjongPlugin
+api-version: '1.21'
+load: POSTWORLD
+depend: [CraftEngine]
+commands:
+  acmahjong:
+    description: ACMahjong 福州麻将与桌椅管理
+    usage: /acmahjong help
+permissions:
+  acmahjong.table:
+    description: 创建临时麻将桌
+    default: true
+  acmahjong.autowin:
+    description: 使用个人自动胡牌开关
+    default: true
+  acmahjong.dev:
+    description: 在开启开发模式的测试服使用验证牌、牌面预览和样牌练习
+    default: false
+  acmahjong.kit:
+    description: 领取正式麻将桌套件
+    default: op
+  acmahjong.place:
+    description: 放置麻将桌套件
+    default: true
+  acmahjong.admin.list:
+    description: 查看牌桌列表和公开状态
+    default: op
+  acmahjong.admin.info:
+    description: 查看指定活动桌的公开状态和实体检查结果
+    default: op
+  acmahjong.admin.repair:
+    description: 补齐无人候场桌缺失的基础实体
+    default: op
+  acmahjong.admin.clear:
+    description: 强制结束指定桌的对局，不回收家具
+    default: op
+  acmahjong.admin.reload:
+    description: 重载游戏和提示配置
+    default: op

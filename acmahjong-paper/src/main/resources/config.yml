@@ -1,0 +1,7 @@
+# 修改后执行 /acmahjong admin reload。已开始的整场保持原设置，含续局。
+rounds: 8              # 每场 1～32 局
+discard-seconds: 20    # 出牌 5～120 秒
+response-seconds: 10   # 响应 3～60 秒
+sounds: true           # 本插件音效
+animations: true       # 开局演出、出牌移动和赢家翻牌；关闭后仍显示公开结果
+auto-win: true         # 允许手动玩家自行开启自动胡牌，个人初始状态仍为关闭
