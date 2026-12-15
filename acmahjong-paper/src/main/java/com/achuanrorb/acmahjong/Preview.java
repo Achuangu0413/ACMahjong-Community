@@ -267,7 +267,7 @@ final class Preview {
 
     void recoverSeats() {
         for (var hand:List.copyOf(hands.values())) {
-            if (hand.lostSeat()) detach(hand.player,true);
+            if (hand.lostSeat()) checkSeat(hand);
         }
     }
 
@@ -450,7 +450,10 @@ final class Preview {
             if (reserved.get(id)==side) rejoin(player);
             else player.sendMessage("请右键原座位 "+(reserved.get(id)+1)+" 号椅，或使用 /acmahjong rejoin。");
         } else if (seated(player) && hands.get(id).side==side) {
-            player.sendMessage("你已坐在 "+index+" 号座位。");
+            Hand hand=hands.get(id);
+            if (hand.lostSeat()) checkSeat(hand);
+            if (hands.get(id)==hand && !hand.lostSeat())
+                player.sendMessage("你已坐在 "+index+" 号座位。");
         } else if (round!=null && !(site!=null && idle())) player.sendMessage("本桌已开局，不能加入或换座。");
         else seat(player,side);
     }
@@ -460,6 +463,7 @@ final class Preview {
         final int side;
         final List<ItemDisplay> faces = new ArrayList<>();
         ArmorStand mount;
+        boolean retried, intentionalExit;
         boolean lostSeat() {
             return player!=null && (!plugin.scheduler.owns(player) || !player.isOnline() || mount==null || !mount.isValid() || player.getVehicle()!=mount);
         }
@@ -1040,7 +1044,11 @@ final class Preview {
                 for (var back:backs[side]) player.showEntity(plugin,back);
             }
             faces.forEach(Entity::remove);
-            if (mount!=null) mount.remove();
+            if (mount!=null) {
+                mount.remove();
+                if (player!=null && plugin.isEnabled() && plugin.scheduler.owns(player) && player.isOnline())
+                    plugin.scheduler.player(player,1L,() -> ensureSafeExit(player,side));
+            }
         }
 
         int aim() {
@@ -1150,6 +1158,11 @@ final class Preview {
         if (round!=null) {
             player.sendMessage(settled && round instanceof DealRound d && !d.finished()
                     ? "继续本场请用 /acmahjong next，reset 会清空整场积分。" : "请先 /acmahjong reset 重置整场。");
+            return;
+        }
+        Hand owner=hands.get(player.getUniqueId());
+        if (owner==null || !hosts(player) || owner.lostSeat()) {
+            player.sendMessage("请桌主坐稳后再开局，若已离座请重新右键空椅。");
             return;
         }
         for (Hand h:hands.values()) participants[h.side]=h.player.getName();
@@ -2094,6 +2107,70 @@ final class Preview {
         mount(player,side,true);
     }
 
+    // A marker has zero height. The player attachment is 0.60 above the feet.
+    // Measure support from the floor, independently of the passenger attachment.
+    private Location anchor(int side) {
+        Location pos=at(0,.62,SEAT,side);
+        pos.setYaw(physical(side)*90+180);
+        pos.setPitch(24);
+        return pos;
+    }
+
+    private boolean safeFloor(Player player,Location floor) {
+        return plugin.scheduler.owns(floor) && floor.isChunkLoaded()
+                && floor.clone().subtract(0,.1,0).getBlock().isSolid()
+                && floor.getBlock().isPassable() && !floor.getBlock().isLiquid()
+                && floor.clone().add(0,1,0).getBlock().isPassable() && !player.collidesAt(floor);
+    }
+
+    private void ensureSafeExit(Player player,int side) {
+        if (player.isDead() || player.isInsideVehicle() || seated(player) || !local()) return;
+        Location here=player.getLocation(), floor=at(0,0,SEAT,side);
+        if (here.getWorld()!=floor.getWorld() || here.distanceSquared(floor)>2.25
+                || (here.getY()>=floor.getY() && !player.collidesAt(here))) return;
+        for (int offset:new int[]{0,1,-1}) {
+            Location exit=at(offset,0,SEAT,side);
+            if (!safeFloor(player,exit)) continue;
+            exit.setDirection(here.getDirection());
+            player.teleportAsync(exit);
+            return;
+        }
+    }
+
+    private ArmorStand spawnSeat(Location pos) {
+        return pos.getWorld().spawn(pos,ArmorStand.class,e -> {
+            e.setPersistent(false); e.setGravity(false); e.setInvisible(true);
+            e.setInvulnerable(true); e.setMarker(true); e.setSilent(true);
+        });
+    }
+
+    // Both dismount callbacks and periodic checks may observe the same loss.
+    // Keep the original hand and host during one local lobby recovery only.
+    private void checkSeat(Hand hand) {
+        Player player=hand.player;
+        UUID id=player.getUniqueId();
+        if (hands.get(id)!=hand || !hand.lostSeat()) return;
+        if (!plugin.scheduler.owns(player) || !player.isOnline() || player.isDead()) {
+            detach(player,true);
+            return;
+        }
+        Location floor=at(0,0,SEAT,hand.side);
+        if (round==null && !hand.retried && !hand.intentionalExit && !player.isSneaking()
+                && !player.isInsideVehicle() && player.getWorld()==floor.getWorld()
+                && player.getLocation().distanceSquared(floor)<.81 && safeFloor(player,floor)) {
+            hand.retried=true;
+            if (hand.mount==null || !hand.mount.isValid()) hand.mount=spawnSeat(anchor(hand.side));
+            if (hand.mount.isValid() && hand.mount.getWorld()==floor.getWorld() && hand.mount.getPassengers().isEmpty()
+                    && hand.mount.getLocation().distanceSquared(anchor(hand.side))<.01
+                    && hand.mount.addPassenger(player) && !hand.lostSeat()) return;
+        }
+        if (hands.get(id)!=hand) return;
+        if (round==null) {
+            detach(player,true);
+            player.sendMessage(Component.text("已离座，空手右键空椅可重新入座。",NamedTextColor.YELLOW));
+        } else watch(player);
+    }
+
     private void mount(Player player,int side,boolean returning) {
         UUID id=player.getUniqueId();
         Hand old=hands.get(id);
@@ -2101,12 +2178,8 @@ final class Preview {
             player.sendMessage("该座位已有人，请选择其他座位。");
             return;
         }
-        Location pos=at(0,.46,SEAT,side);
-        pos.setYaw(physical(side)*90+180);
-        pos.setPitch(24);
-        if (!near(player.getLocation()) || !pos.getBlock().isPassable()
-                || !pos.clone().add(0,1,0).getBlock().isPassable()
-                || !pos.clone().subtract(0,.6,0).getBlock().getType().isSolid()
+        Location pos=anchor(side);
+        if (!near(player.getLocation()) || !safeFloor(player,at(0,0,SEAT,side))
                 || (player.isInsideVehicle() && (old==null || player.getVehicle()!=old.mount))) {
             player.sendMessage("请靠近样桌、离开其他载具，并检查座位上下是否有空间及实心地面。");
             return;
@@ -2120,16 +2193,14 @@ final class Preview {
         hands.put(id,hand);
         boolean ok=false;
         try {
-            hand.mount=pos.getWorld().spawn(pos,ArmorStand.class,e -> {
-                e.setPersistent(false); e.setGravity(false); e.setInvisible(true);
-                e.setInvulnerable(true); e.setMarker(true); e.setSilent(true);
-            });
-            if (!plugin.scheduler.face(player,pos) || hands.get(id)!=hand || !player.isOnline()
+            hand.mount=spawnSeat(pos);
+            if (!hand.mount.isValid() || hands.get(id)!=hand || !player.isOnline()
                     || player.isDead() || !plugin.scheduler.owns(player) || !near(player.getLocation())
                     || !hand.mount.addPassenger(player) || player.getVehicle()!=hand.mount) {
                 player.sendMessage("入座失败，请重试。");
                 return;
             }
+            plugin.scheduler.face(player,pos);
             hand.draw();
             if (returning && round instanceof SichuanTable sc) {
                 hand.refresh();
@@ -2281,13 +2352,21 @@ final class Preview {
         return owner==null || !plugin.scheduler.owns(owner) || !near(owner.getLocation());
     }
 
+    void teleporting(Player player) {
+        Hand hand=hands.get(player.getUniqueId());
+        if (hand!=null) hand.intentionalExit=true;
+    }
+
     void dismounted(Player player,Entity vehicle) {
         Hand hand=hands.get(player.getUniqueId());
         if (hand==null || hand.mount!=vehicle) return;
+        // Older 1.21 APIs lack getCurrentInput. Prefer releasing to trapping a rider.
+        try { hand.intentionalExit|=player.isSneaking() || player.getCurrentInput().isSneak(); }
+        catch (NoSuchMethodError unavailable) { hand.intentionalExit=true; }
         // Quit, world change or death can also dismount the player in this tick.
         plugin.scheduler.player(player,1L,() -> {
-            if (local() && hands.get(player.getUniqueId())==hand && player.getVehicle()!=vehicle)
-                watch(player);
+            if (local() && hands.get(player.getUniqueId())==hand && hand.mount==vehicle)
+                checkSeat(hand);
         });
     }
 

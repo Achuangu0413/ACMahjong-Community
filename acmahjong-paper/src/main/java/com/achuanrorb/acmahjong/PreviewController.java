@@ -596,6 +596,16 @@ final class PreviewController implements Listener {
     }
 
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
+    public void onTeleport(PlayerTeleportEvent event) {
+        // Paper also teleports riders internally when attaching or ejecting them.
+        if (event.getCause()==PlayerTeleportEvent.TeleportCause.DISMOUNT
+                || event.getCause()==PlayerTeleportEvent.TeleportCause.UNKNOWN) return;
+        var player=event.getPlayer();
+        var scene=seated(player);
+        if (scene!=null && scene.local()) scene.teleporting(player);
+    }
+
+    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
     public void onDismount(org.bukkit.event.entity.EntityDismountEvent event) {
         if (event.getEntity() instanceof Player player) {
             var scene=seated(player);

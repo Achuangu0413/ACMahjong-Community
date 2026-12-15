@@ -30,12 +30,10 @@ final class GameScheduler {
         return !REGION_THREADED || org.bukkit.Bukkit.isOwnedByCurrentRegion(location);
     }
 
-    boolean face(Player player,Location seat) {
-        if (!REGION_THREADED) return player.teleport(player.getLocation().setDirection(seat.getDirection()));
+    void face(Player player,Location seat) {
         // Rotate at the current eye position. No teleport, pending seat or async mount.
         Location target=player.getEyeLocation().add(seat.getDirection().multiply(8));
         player.lookAt(target.getX(),target.getY(),target.getZ(),io.papermc.paper.entity.LookAnchor.EYES);
-        return true;
     }
 
     void move(org.bukkit.entity.Display display,Location destination) {
