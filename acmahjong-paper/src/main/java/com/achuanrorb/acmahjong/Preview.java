@@ -189,6 +189,20 @@ final class Preview {
         return at(HandLayout.offset(index),HandLayout.HEIGHT+(lift?HandLayout.LIFT:0),HandLayout.ROW,side);
     }
 
+    // Same anchor as a dealt tile. Opposite rotation to flatMarker (face up).
+    // The tabletop is at 1.0025; a .24-scale tile has a half thickness of .06.
+    private static Matrix4f rowPose(boolean down) {
+        return down ? new Matrix4f().translation(0,(float)(1.063-HandLayout.HEIGHT),0)
+                .rotateX(-(float)Math.PI/2).scale(.24f) : new Matrix4f().scaling(.25f);
+    }
+
+    private boolean backsDown;
+    private void positionBacks(boolean down) {
+        if (backsDown==down) return;
+        for (var row:backs) for (var back:row) back.setTransformationMatrix(rowPose(down));
+        backsDown=down;
+    }
+
     private void showPrivate(Player viewer,Display display) {
         if (Boolean.getBoolean("acmahjong.privacyProbe")) {
             if (display.isVisibleByDefault()) throw new IllegalStateException("Public private display");
@@ -235,9 +249,14 @@ final class Preview {
             ensure(targets,s+1,() -> target(at(0,0,SEAT,side),.84f,.94f));
             for (int i=0;i<HandLayout.COUNT;i++) {
                 int slot=i;
-                backs[s][i]=ensure(furniture,index++,() -> display("back",tileAt(side,slot,false),.25f,false));
+                backs[s][i]=ensure(furniture,index++,() -> {
+                    var back=display("back",tileAt(side,slot,false),.25f,false);
+                    back.setTransformationMatrix(rowPose(round==null));
+                    return back;
+                });
             }
         }
+        backsDown=round==null;
     }
 
     private static long valid(List<? extends Entity> entities) {
@@ -488,8 +507,14 @@ final class Preview {
             return player!=null && (!plugin.scheduler.owns(player) || !player.isOnline() || mount==null || !mount.isValid() || player.getVehicle()!=mount);
         }
         int page;
+        boolean facesDown;
+        void positionFaces(boolean down) {
+            if (facesDown==down) return;
+            for (var face:faces) face.setTransformationMatrix(rowPose(down));
+            facesDown=down;
+        }
         String sample(int i) {
-            return page==0 ? PracticeRound.TILES.get((side+i)%3) : TileModels.sample(page,i);
+            return page==0 ? "back" : TileModels.sample(page,i);
         }
         int selected=-1, selectedRevision=-1, hover=-1;
         String previous="";
@@ -1027,6 +1052,7 @@ final class Preview {
             focus(-1);
             if (selected>=0) plugin.scheduler.move(faces.get(selected),tileAt(side,selected,false));
             selected=selectedRevision=-1;
+            positionFaces(round==null && page==0);
             List<String> row=round==null ? List.of() : round.hand(side);
             for (int i=0;i<faces.size();i++) {
                 String name=round==null ? sample(i) : i<row.size() ? row.get(i) : null;
@@ -1049,6 +1075,7 @@ final class Preview {
                     showPrivate(player,face);
                 }
             }
+            positionFaces(round==null && page==0);
         }
 
         void remove() {
@@ -1072,6 +1099,7 @@ final class Preview {
         }
 
         int aim() {
+            if (round==null && page==0) return -1;
             Location eye=player.getEyeLocation();
             var dir=eye.getDirection();
             var local=eye.toVector().subtract(centre.toVector());
@@ -1142,6 +1170,7 @@ final class Preview {
     }
 
     private void refreshTable() {
+        positionBacks(round==null);
         for (int s=0;s<4;s++) {
             // Empty practice seats keep a row of backs without joining the turn order.
             int count=round==null || round.turn()==s ? HandLayout.COUNT : HandLayout.COUNT-1;
@@ -1210,9 +1239,11 @@ final class Preview {
             return;
         }
         opening=new OpeningSequence(deal);
+        positionBacks(false);
         for (var row:backs) for (var back:row) back.setItemStack(ItemStack.empty());
         for (Hand h:hands.values()) {
             h.page=0;
+            h.positionFaces(false);
             h.focus(-1);
             if (h.selected>=0) plugin.scheduler.move(h.faces.get(h.selected),tileAt(h.side,h.selected,false));
             h.selected=h.selectedRevision=-1;
@@ -2406,6 +2437,20 @@ final class Preview {
         });
     }
 
+    private void verifyRowPoses(List<Hand> rows,boolean down) {
+        for (Hand row:rows) for (int i=0;i<HandLayout.COUNT;i++) {
+            for (var tile:List.of(backs[row.side][i],row.faces.get(i))) {
+                var pose=tile.getTransformation();
+                var normal=new org.joml.Vector3f(0,0,1).rotate(pose.getRightRotation())
+                        .mul(pose.getScale()).rotate(pose.getLeftRotation());
+                if (Math.abs(normal.y-(down?.24f:0))>.001f || Math.abs(normal.z-(down?0:.25f))>.001f
+                        || Math.abs(pose.getTranslation().y-(down?1.063-HandLayout.HEIGHT:0))>.001
+                        || down && !tile.getItemStack().isSimilar(items.get("back")))
+                    throw new IllegalStateException("Row pose at seat "+row.side+", slot "+i+", down="+down);
+            }
+        }
+    }
+
     private void verifyBacks(int activeSide) {
         refreshTable();
         for (int s=0;s<4;s++) {
@@ -2616,11 +2661,12 @@ final class Preview {
                 row.draw();
                 for (int i=0;i<HandLayout.COUNT;i++) {
                     var face=row.faces.get(i);
-                    if (face.isVisibleByDefault() || face.getItemStack().isSimilar(items.get("back"))
+                    if (face.isVisibleByDefault() || !face.getItemStack().isSimilar(items.get("back"))
                             || !backs[side][i].getItemStack().isSimilar(items.get("back")))
                         throw new IllegalStateException("Invalid face/back isolation");
                 }
             }
+            verifyRowPoses(rows,true);
             verifyFurniture(rows);
             Set<String> seen=new HashSet<>();
             Hand viewer=rows.getFirst();
@@ -2651,6 +2697,7 @@ final class Preview {
             round=new PracticeRound(List.of(0,1,2,3),0);
             for (var row:rows) hands.put(UUID.randomUUID(),row);
             refreshTable();
+            verifyRowPoses(rows,false);
             for (int n=0;n<96;n++) {
                 Hand source=rows.get(round.turn());
                 source.selected=n%17;
@@ -2685,6 +2732,7 @@ final class Preview {
             reset();
             for (int t=0;t<12;t++) tick();
             if (flight!=null || !river.isEmpty() || backs[0][16].getItemStack().isEmpty()) throw new IllegalStateException("Reset failed");
+            verifyRowPoses(rows,true);
             verifyOpening(rows);
             verifyDissolve(rows);
             verifyOffline();

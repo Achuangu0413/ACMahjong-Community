@@ -2,7 +2,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>com.achuanrorb</groupId>
   <artifactId>acmahjong-parent</artifactId>
-  <version>1.0.1-P1-SNAPSHOT</version>
+  <version>1.0.1</version>
   <packaging>pom</packaging>
   <modules>
     <module>acmahjong-core</module>
