@@ -398,7 +398,7 @@ final class Preview {
         UUID id=player.getUniqueId();
         var hand=hands.get(id);
         if (hand==null || player.getVehicle()!=hand.mount || !selectMode(id,token,mode)) {
-            player.sendMessage("玩法不可选或按钮已过期，请重新右键桌面。");
+            player.sendMessage(ChatGuide.warning("玩法已变化，请重新右键桌面。"));
             return;
         }
         announce("桌主已选择"+selectedRules.title()+"。");
@@ -407,32 +407,51 @@ final class Preview {
 
     void quickDeal(Player player,String token) {
         if (!canBegin(player.getUniqueId(),token) || player.getVehicle()!=hands.get(player.getUniqueId()).mount) {
-            player.sendMessage("开局按钮已失效，请入座后重新右键桌面。");
+            if (canBegin(player.getUniqueId(),lobbyId) && !hands.get(player.getUniqueId()).lostSeat()) {
+                player.sendMessage(ChatGuide.warning("候场状态已变化，请确认后重新开局。"));
+                player.sendMessage(lobby(player.getUniqueId()));
+            } else player.sendMessage(ChatGuide.warning("开局按钮已失效，请重新右键桌面。"));
             return;
         }
         deal(player);
     }
 
+    boolean inMatch() { return round instanceof DealRound || round instanceof SichuanTable; }
+
+    private String hostLabel() {
+        Hand owner=hands.get(host);
+        return owner==null?"未入座":(owner.side+1)+" 号";
+    }
+
+    private void seatGuide(Player player,Hand hand) {
+        player.sendMessage(ChatGuide.seat(hand.side+1,hands.size(),hosts(player),hostLabel(),lobbyId));
+    }
+
     private Component lobby(UUID id) {
-        Component text=Component.text(selectedRules.title()+" · 已入座 "+hands.size()+"/4",NamedTextColor.GOLD);
+        Component text=Component.text(selectedRules.title()+"  ·  已入座 "+hands.size()+"/4",TableStyle.GOLD)
+                .append(Component.newline());
         for (int side=0;side<4;side++) {
             int seat=side;
-            boolean occupied=hands.values().stream().anyMatch(h -> h.side==seat);
-            text=text.append(Component.text("  "+(side+1)+(occupied?" 已坐":" 空"),occupied?NamedTextColor.GRAY:NamedTextColor.GREEN));
+            var occupant=hands.entrySet().stream().filter(e -> e.getValue().side==seat).findFirst();
+            boolean mine=occupant.isPresent() && id.equals(occupant.get().getKey());
+            boolean owner=occupant.isPresent() && occupant.get().getKey().equals(host);
+            String label=occupant.isEmpty()?"空":owner?"桌主":mine?"你":"已坐";
+            text=text.append(Component.text((side==0?"":"  ")+(side+1)+" "+label,
+                    owner?NamedTextColor.GOLD:mine?NamedTextColor.AQUA:occupant.isEmpty()?NamedTextColor.GREEN:NamedTextColor.GRAY));
         }
-        text=text.append(Component.text("\n"+selectedRules.deck().size()+" 张牌 · 庄家 "+(selectedRules.handSize()+1)
-                +" 张 · 闲家 "+selectedRules.handSize()+" 张",NamedTextColor.AQUA));
+        text=text.append(ChatGuide.hint("\n"+selectedRules.deck().size()+" 张牌 · 庄家 "+(selectedRules.handSize()+1)
+                +" 张 · 闲家 "+selectedRules.handSize()+" 张"));
         text=text.append(Component.text("\n"+settings.text("rounds"),NamedTextColor.GRAY));
-        if (canBegin(id,lobbyId) && MahjongRules.available().size()>1) {
-            text=text.append(Component.newline());
+        if (canBegin(id,lobbyId)) {
+            int i=0;
             for (var mode:MahjongRules.available()) {
-                if (mode==selectedRules) text=text.append(Component.text("[已选 "+mode.title()+"] ",NamedTextColor.GREEN));
-                else text=text.append(Component.text("["+mode.title()+"] ",NamedTextColor.AQUA)
-                        .clickEvent(ClickEvent.runCommand("/acmahjong mode "+lobbyId+" "+mode.id())));
+                text=text.append(i++%2==0?Component.newline():Component.text("  "));
+                String label=ChatGuide.shortName(mode);
+                text=text.append(mode==selectedRules?Component.text("[已选 "+label+"]",NamedTextColor.GREEN)
+                        :ChatGuide.button(label,"mode "+lobbyId+" "+mode.id(),"切换为"+mode.title()));
             }
+            return text.append(Component.newline()).append(ChatGuide.start(lobbyId));
         }
-        if (canBegin(id,lobbyId)) return text.append(Component.text("\n[正式开局]",NamedTextColor.GREEN)
-                .clickEvent(ClickEvent.runCommand("/acmahjong deal "+lobbyId)));
         return text.append(Component.text(hands.containsKey(id)?"\n等待桌主开局，可右键空椅换座。":"\n空手右键空椅入座。",NamedTextColor.AQUA));
     }
 
@@ -448,13 +467,14 @@ final class Preview {
         int side=index-1;
         if (reserved(player)) {
             if (reserved.get(id)==side) rejoin(player);
-            else player.sendMessage("请右键原座位 "+(reserved.get(id)+1)+" 号椅，或使用 /acmahjong rejoin。");
+            else player.sendMessage(ChatGuide.hint("请右键原座位 "+(reserved.get(id)+1)+" 号椅。  ").append(ChatGuide.rejoin()));
         } else if (seated(player) && hands.get(id).side==side) {
             Hand hand=hands.get(id);
             if (hand.lostSeat()) checkSeat(hand);
-            if (hands.get(id)==hand && !hand.lostSeat())
-                player.sendMessage("你已坐在 "+index+" 号座位。");
-        } else if (round!=null && !(site!=null && idle())) player.sendMessage("本桌已开局，不能加入或换座。");
+            if (hands.get(id)!=hand || hand.lostSeat()) return;
+            if (round==null) seatGuide(player,hand);
+            else player.sendMessage(ChatGuide.hint("你已坐在 "+index+" 号座位。"));
+        } else if (round!=null && !(site!=null && idle())) player.sendMessage(ChatGuide.warning("本桌已开局，不能加入或换座。"));
         else seat(player,side);
     }
 
@@ -1118,7 +1138,7 @@ final class Preview {
     }
 
     private void announce(String message) {
-        for (Hand hand:hands.values()) if (hand.player!=null) hand.player.sendMessage(message);
+        for (Hand hand:hands.values()) if (hand.player!=null) hand.player.sendMessage(ChatGuide.hint(message));
     }
 
     private void refreshTable() {
@@ -1162,7 +1182,7 @@ final class Preview {
         }
         Hand owner=hands.get(player.getUniqueId());
         if (owner==null || !hosts(player) || owner.lostSeat()) {
-            player.sendMessage("请桌主坐稳后再开局，若已离座请重新右键空椅。");
+            player.sendMessage(ChatGuide.warning("请桌主坐稳后再开局，若已离座请重新右键空椅。"));
             return;
         }
         for (Hand h:hands.values()) participants[h.side]=h.player.getName();
@@ -1299,7 +1319,7 @@ final class Preview {
     }
 
     private static Component menuLink() {
-        return Component.text("[对局菜单]",NamedTextColor.GOLD).clickEvent(ClickEvent.runCommand("/acmahjong menu"));
+        return ChatGuide.button("对局菜单","menu","查看本局操作与设置");
     }
 
     private Component menuButton(String label,String action,NamedTextColor color,String tip) {
@@ -2082,7 +2102,7 @@ final class Preview {
 
     void rejoin(Player player) {
         if (!local()) {
-            player.sendMessage("原座位已保留。请回到牌桌 8 格内，离开载具后输入 /acmahjong rejoin。");
+            player.sendMessage(ChatGuide.hint("请回到原桌 8 格内并离开载具。  ").append(ChatGuide.rejoin()));
             return;
         }
         UUID id=player.getUniqueId();
@@ -2101,7 +2121,7 @@ final class Preview {
             return;
         }
         if (!near(player.getLocation()) || player.isInsideVehicle() || player.isDead()) {
-            player.sendMessage("原座位已保留。请回到牌桌 8 格内，离开载具后输入 /acmahjong rejoin。");
+            player.sendMessage(ChatGuide.hint("请回到原桌 8 格内并离开载具。  ").append(ChatGuide.rejoin()));
             return;
         }
         mount(player,side,true);
@@ -2144,12 +2164,21 @@ final class Preview {
         });
     }
 
+    private void traceSeat(Hand hand,String action) {
+        if (!Boolean.getBoolean("acmahjong.seatDebug") || hand.player==null || !plugin.scheduler.owns(hand.player)) return;
+        plugin.getLogger().info("[Seat] table="+tableId+" seat="+(hand.side+1)+" action="+action
+                +" count="+hands.size()+" mounted="+(hand.mount!=null && hand.player.getVehicle()==hand.mount)
+                +" valid="+(hand.mount!=null && hand.mount.isValid())+" exit="+hand.intentionalExit
+                +" relativeY="+Math.round((hand.player.getLocation().getY()-centre.getY())*100)/100.0);
+    }
+
     // Both dismount callbacks and periodic checks may observe the same loss.
     // Keep the original hand and host during one local lobby recovery only.
     private void checkSeat(Hand hand) {
         Player player=hand.player;
         UUID id=player.getUniqueId();
         if (hands.get(id)!=hand || !hand.lostSeat()) return;
+        traceSeat(hand,"失去骑乘");
         if (!plugin.scheduler.owns(player) || !player.isOnline() || player.isDead()) {
             detach(player,true);
             return;
@@ -2162,7 +2191,10 @@ final class Preview {
             if (hand.mount==null || !hand.mount.isValid()) hand.mount=spawnSeat(anchor(hand.side));
             if (hand.mount.isValid() && hand.mount.getWorld()==floor.getWorld() && hand.mount.getPassengers().isEmpty()
                     && hand.mount.getLocation().distanceSquared(anchor(hand.side))<.01
-                    && hand.mount.addPassenger(player) && !hand.lostSeat()) return;
+                    && hand.mount.addPassenger(player) && !hand.lostSeat()) {
+                traceSeat(hand,"恢复骑乘");
+                return;
+            }
         }
         if (hands.get(id)!=hand) return;
         if (round==null) {
@@ -2175,13 +2207,13 @@ final class Preview {
         UUID id=player.getUniqueId();
         Hand old=hands.get(id);
         if (hands.values().stream().anyMatch(h -> h!=old && h.side==side)) {
-            player.sendMessage("该座位已有人，请选择其他座位。");
+            player.sendMessage(ChatGuide.warning("该座位已有人，请选择其他座位。"));
             return;
         }
         Location pos=anchor(side);
         if (!near(player.getLocation()) || !safeFloor(player,at(0,0,SEAT,side))
                 || (player.isInsideVehicle() && (old==null || player.getVehicle()!=old.mount))) {
-            player.sendMessage("请靠近样桌、离开其他载具，并检查座位上下是否有空间及实心地面。");
+            player.sendMessage(ChatGuide.warning("请靠近样桌、离开其他载具，并检查座位上下是否有空间及实心地面。"));
             return;
         }
         // A lobby seat change must not transfer the host to another guest.
@@ -2197,7 +2229,7 @@ final class Preview {
             if (!hand.mount.isValid() || hands.get(id)!=hand || !player.isOnline()
                     || player.isDead() || !plugin.scheduler.owns(player) || !near(player.getLocation())
                     || !hand.mount.addPassenger(player) || player.getVehicle()!=hand.mount) {
-                player.sendMessage("入座失败，请重试。");
+                player.sendMessage(ChatGuide.warning("入座失败，请重试。"));
                 return;
             }
             plugin.scheduler.face(player,pos);
@@ -2220,7 +2252,7 @@ final class Preview {
                 if (hands.size()==1 && (!reserved.containsKey(host) || plugin.getServer().getPlayer(host)==null)) host=id;
                 deal.resume(side);
                 ok=true;
-                player.sendMessage("已回到 "+(side+1)+" 号座位。已提交的操作保留，从下一次可操作时接回。"+(hosts(player)?"你是桌主。":""));
+                player.sendMessage(ChatGuide.hint("已回到 "+(side+1)+" 号座位，下一次操作由你接手。"+(hosts(player)?"你是桌主。":"")));
                 if (settled) score(player);
                 else if (flight==null && deal.turn()==side) {
                     automaticDelay=0;
@@ -2236,6 +2268,8 @@ final class Preview {
             lobbyId=UUID.randomUUID().toString();
             hand.lobbyPanel(id);
             hand.updateExtras(id,null);
+            seatGuide(player,hand);
+            traceSeat(hand,"入座");
         } finally {
             if (!ok && hands.remove(id,hand)) {
                 if (round==null) lobbyId=UUID.randomUUID().toString();
@@ -2255,14 +2289,15 @@ final class Preview {
                     .append(Component.text("[回到原座]",NamedTextColor.AQUA)
                             .clickEvent(ClickEvent.runCommand("/acmahjong rejoin"))));
             player.sendMessage(menuLink());
-            if (hosts(player)) player.sendMessage("你仍是桌主，可用 /acmahjong clear 收桌。");
-        } else player.sendMessage("旁观中，靠近样桌后用 /acmahjong seat 1~4 入座。");
+            if (hosts(player)) player.sendMessage(ChatGuide.hint("你仍是桌主。"));
+        } else player.sendMessage(ChatGuide.hint("已离座，可空手右键空椅入座。"));
     }
 
     private void detach(Player player,boolean temporary) {
         UUID id=player.getUniqueId();
         Hand hand=hands.remove(id);
         if (hand==null) return;
+        traceSeat(hand,"离座");
         hand.remove();
         if (round instanceof SichuanTable sc) {
             if (temporary) reserveSeat(id,hand.side);
@@ -2323,7 +2358,8 @@ final class Preview {
     private void transferHost() {
         Player next=hands.values().iterator().next().player;
         host=next.getUniqueId();
-        next.sendMessage("桌主离开，你已接管牌桌。");
+        next.sendMessage(Component.text("原桌主已离开，你是新桌主。",TableStyle.GOLD));
+        if (round==null) seatGuide(next,hands.get(host));
         if (settled) score(next);
     }
 
@@ -2403,6 +2439,10 @@ final class Preview {
         hands.put(guest,rows.get(1));
         if (!canBegin(owner,old) || canBegin(guest,old) || lobby(owner).children().getLast().equals(lobby(guest).children().getLast()))
             throw new IllegalStateException("Lobby permissions");
+        var start=lobby(owner).children().getLast().clickEvent();
+        if (start==null || !start.equals(ClickEvent.runCommand("/acmahjong deal "+old))
+                || lobby(guest).children().stream().anyMatch(c -> c.clickEvent()!=null)
+                || !lobby(owner).toString().contains("血流成河")) throw new IllegalStateException("Lobby chat actions");
         if (selectMode(guest,old,"fuzhou") || selectMode(owner,old,"unpublished") || selectMode(owner,old,"fuzhou")
                 || !canBegin(owner,old) || !lobby(owner).toString().contains("144 张牌"))
             throw new IllegalStateException("Invalid lobby rules");

@@ -50,16 +50,7 @@ public final class ACMahjongPlugin extends JavaPlugin implements Listener {
                 sender instanceof Player, developer(sender), sender::hasPermission, args));
         root.setExecutor((sender, command, label, args) -> {
             if (args.length > 0 && !args[0].equalsIgnoreCase("help") && preview.execute(sender,args)) return true;
-            if (sender instanceof Player) {
-                sender.sendMessage(sender.hasPermission("acmahjong.table")
-                        ? "福州 / 广州鸡平胡 · /acmahjong table 建桌，右键空椅入座，桌主用 /acmahjong deal 开局。"
-                        : "福州 / 广州鸡平胡 · 右键空椅入座，桌主用 /acmahjong deal 开局。");
-                sender.sendMessage("空手左键选牌或点击桌面按钮，F 也可出牌。右键桌面或 /acmahjong menu 打开菜单。");
-                sender.sendMessage("/acmahjong watch 暂离保座，rejoin 回座，leave 放弃本场座位。");
-                if (developer(sender)) sender.sendMessage("开发测试 · /acmahjong dev token | faces 1-3 | start");
-            }
-            var actions = CommandHints.admin(sender::hasPermission);
-            if (!actions.isEmpty()) sender.sendMessage("牌桌管理 · /acmahjong admin " + String.join(" | ", actions));
+            preview.help(sender);
             return true;
         });
         // CraftEngine may have completed its initial load before listener registration.

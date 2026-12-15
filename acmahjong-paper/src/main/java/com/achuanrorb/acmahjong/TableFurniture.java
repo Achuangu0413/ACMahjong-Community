@@ -148,7 +148,8 @@ final class TableFurniture {
         try {
             var inv=player.getInventory();
             if (!install(world,site,inv,inv.getHeldItemSlot())) { player.sendMessage("套件或位置已变化，请重新放置。"); return; }
-            player.sendMessage("已放置麻将桌。空手右键椅子入座，首位入座者为本场桌主。空桌时靠近输入 /acmahjong pickup 回收。");
+            player.sendMessage(ChatGuide.hint("已放置麻将桌。空手右键任意空椅。\n首位入座者为桌主。  ")
+                    .append(ChatGuide.button("回收空桌","pickup","仅放置者可在空桌旁回收")));
         } catch (IOException | RuntimeException e) { failed(player,e); }
     }
 

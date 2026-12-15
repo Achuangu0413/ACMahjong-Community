@@ -124,14 +124,14 @@ final class PreviewController implements Listener {
         switch (action) {
             case "list" -> {
                 var sleeping=furniture==null?List.<TableStore.Site>of():furniture.sleeping();
-                sender.sendMessage("ACMahjong · 活动桌 "+active.size()+" · 休眠桌 "+sleeping.size());
+                sender.sendMessage(ChatGuide.hint("ACMahjong · 活动桌 "+active.size()+" · 休眠桌 "+sleeping.size()));
                 boolean links=sender instanceof Player && permitted(sender,"info");
                 for (var t:active) t.onTable(() -> {
                     if (!active.contains(t)) return;
                     if (links) {
-                        sender.sendMessage(net.kyori.adventure.text.Component.text(t.description()+" [详情]")
-                                .clickEvent(net.kyori.adventure.text.event.ClickEvent.runCommand("/acmahjong admin info "+t.tableId())));
-                    } else sender.sendMessage(t.description());
+                        sender.sendMessage(ChatGuide.hint(t.description()+" ").append(
+                                ChatGuide.button("详情","admin info "+t.tableId(),"查看牌桌状态和实体检查结果")));
+                    } else sender.sendMessage(ChatGuide.hint(t.description()));
                 });
                 for (var s:sleeping) {
                     var world=plugin.getServer().getWorld(s.world());
@@ -306,7 +306,7 @@ final class PreviewController implements Listener {
         Preview participant=current!=null ? current : saved;
         String command=args[0].toLowerCase(Locale.ROOT);
         if (saved!=null && command.equals("table")) {
-            player.sendMessage("已有保留座位，请使用 /acmahjong rejoin 返回，或 /acmahjong leave 放弃座位。");
+            player.sendMessage(ChatGuide.hint("已有保留座位  ").append(ChatGuide.rejoin()));
             return true;
         }
         if (participant!=null && !participant.local() || own!=null && !own.local()) {
@@ -330,7 +330,7 @@ final class PreviewController implements Listener {
                 else if (available(player)) {
                     var kit=plugin.build(TableFurniture.KIT);
                     if (kit==null || !player.getInventory().addItem(kit).isEmpty()) player.sendMessage("请检查背包空间和套件资源。");
-                    else player.sendMessage("已领取麻将桌。主手右键 7×7 平地中心放置，上方留空 3 格。");
+                    else player.sendMessage(ChatGuide.hint("已领取桌椅，主手右键 7×7 平地中心。\n上方需留空 3 格。"));
                 }
             }
             case "pickup" -> {
@@ -340,7 +340,7 @@ final class PreviewController implements Listener {
             case "menu" -> {
                 Preview table=participant!=null ? participant : active.reversed().stream()
                         .filter(t -> t.local() && t.canReview(player)).findFirst().orElse(null);
-                if (table==null) player.sendMessage("请先入座并开始正式对局。");
+                if (table==null) player.sendMessage(ChatGuide.warning("空手右键空椅入座，再右键桌面打开菜单。"));
                 else table.menu(player,args);
             }
             case "river" -> {
@@ -399,14 +399,15 @@ final class PreviewController implements Listener {
                 else own.selectMode(player,args[1],args[2]);
             }
             case "deal" -> {
-                if (own==null || current!=own) player.sendMessage("请桌主先在自己的桌上入座。");
+                if (current==null) player.sendMessage(ChatGuide.warning("请先空手右键空椅入座。"));
+                else if (current!=own) player.sendMessage(ChatGuide.warning("由桌主开局，请等待桌主操作。"));
                 else if (args.length==2) own.quickDeal(player,args[1]);
                 else if (args.length==1) own.deal(player);
                 else return false;
             }
             case "dev" -> {
                 if (!plugin.developer(player)) {
-                    player.sendMessage(plugin.settings().text("no-permission"));
+                    player.sendMessage(ChatGuide.warning(plugin.settings().text("no-permission")));
                     return true;
                 }
                 if (args.length==2 && args[1].equalsIgnoreCase("token")) plugin.giveToken(player);
@@ -425,19 +426,19 @@ final class PreviewController implements Listener {
                 else own.reset();
             }
             case "play" -> {
-                if (current==null || !current.play(player)) player.sendMessage("请先入座，由桌主 /acmahjong deal 开局。");
+                if (current==null || !current.play(player)) player.sendMessage(ChatGuide.warning("请入座并等待桌主开局。"));
             }
             case "clear" -> {
                 if (own==null) player.sendMessage("只有桌主能收桌。请用 /acmahjong watch 离座。");
                 else if (own.needsVote()) player.sendMessage("多人对局请先 /acmahjong dissolve 投票解散。");
                 else if (own.site()!=null) {
                     own.clearSession();
-                    player.sendMessage("本场已清理，保留正式桌椅。放置者可用 /acmahjong pickup 回收。");
+                    player.sendMessage(ChatGuide.hint("本场已结束，正式桌椅已保留。  ").append(ChatGuide.button("回收空桌","pickup","仅放置者可回收")));
                 } else {
                     active.remove(own);
                     own.clear();
                     updateChunks();
-                    player.sendMessage("样桌已清理。");
+                    player.sendMessage(ChatGuide.hint("临时桌已收起。"));
                 }
             }
             case "watch" -> {
@@ -452,7 +453,7 @@ final class PreviewController implements Listener {
             }
             case "table" -> {
                 if (!player.hasPermission("acmahjong.table")) {
-                    player.sendMessage(plugin.settings().text("no-permission"));
+                    player.sendMessage(ChatGuide.warning(plugin.settings().text("no-permission")));
                     return true;
                 }
                 if (own!=null || current!=null || player.isInsideVehicle()) {
@@ -472,7 +473,9 @@ final class PreviewController implements Listener {
                     if (scene.seated(player)) {
                         active.add(scene);
                         updateChunks();
-                        player.sendMessage(plugin.settings().text("table-created"));
+                        String note=plugin.settings().text("table-created");
+                        if (!note.equals("按 T 点击正式开局，或输入 /acmahjong deal。"))
+                            player.sendMessage(ChatGuide.hint(note));
                     }
                 } finally {
                     if (!active.contains(scene)) scene.clear();
@@ -522,6 +525,12 @@ final class PreviewController implements Listener {
 
     @EventHandler public void join(PlayerJoinEvent event) { restore(event.getPlayer()); }
     @EventHandler public void respawn(PlayerRespawnEvent event) { restore(event.getPlayer()); }
+
+    void help(org.bukkit.command.CommandSender sender) {
+        Preview current=sender instanceof Player p?seated(p):null;
+        boolean reserved=sender instanceof Player p && reservation(p)!=null;
+        ChatGuide.help(sender,plugin.developer(sender),current!=null,reserved,current!=null && current.inMatch());
+    }
 
     private Preview seated(Player player) {
         return active.stream().filter(t -> t.seated(player)).findFirst().orElse(null);
